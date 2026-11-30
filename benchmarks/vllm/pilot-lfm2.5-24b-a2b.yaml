@@ -1,0 +1,24 @@
+name: pilot-lfm2.5-24b-a2b
+model:
+  model_id: LiquidAI/LFM2.5-24B-A2B
+  revision: 3dc4cd09c9a2a99e1e819693e79d3aba5e9bb4f2
+  architecture: moe
+  total_params_b: 24
+  active_params_b: 2.45
+  weight_precision: bf16
+  max_model_len: 131072
+gpu: "H100!"
+gpu_count: 1
+expected_gpu: "NVIDIA H100 80GB HBM3"
+vllm_args:
+  - "--max-model-len"
+  - "131072"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "lfm2"
+  - "--reasoning-parser"
+  - "qwen3"
+blocks: ["batch"]
+batch_subset: [8, 64, 256]
+repeats_of: "batch-b64-i1024-o512-r0"
+repeats: 3

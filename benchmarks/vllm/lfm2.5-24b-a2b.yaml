@@ -1,0 +1,30 @@
+# Wave-1 full sweep: batch, input, prefill, output, realistic blocks + 2 repeats of batch-b64.
+# Flags identical to pilot-lfm2.5-24b-a2b.yaml. vLLM v0.33.0 parsers: tool `lfm2`, reasoning `qwen3`
+# (vllm/tool_parsers/__init__.py). Card: https://huggingface.co/LiquidAI/LFM2.5-24B-A2B (context 131072).
+# Serving outside this runner: vllm_args are NOT a complete serve command. The runner also passes
+# --max-num-seqs <B> per config (8..256; realistic runs use 64). Without it vLLM 0.33 defaults to a much
+# larger value and CUDA-graph profiling can OOM next to the weights on 1 GPU. Add --max-num-seqs explicitly.
+name: lfm2.5-24b-a2b
+model:
+  model_id: LiquidAI/LFM2.5-24B-A2B
+  revision: 3dc4cd09c9a2a99e1e819693e79d3aba5e9bb4f2
+  architecture: moe
+  total_params_b: 24
+  active_params_b: 2.45
+  weight_precision: bf16
+  max_model_len: 131072
+gpu: "H100!"
+gpu_count: 1
+expected_gpu: "NVIDIA H100 80GB HBM3"
+vllm_args:
+  - "--max-model-len"
+  - "131072"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "lfm2"
+  - "--reasoning-parser"
+  - "qwen3"
+blocks: ["batch", "input", "prefill", "output", "realistic"]
+repeats_of: "batch-b64-i1024-o512-r0"
+repeats: 3
+realistic_prompts: benchmarks/vllm/prompts/lm-arena-chat-1000.jsonl

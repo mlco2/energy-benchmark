@@ -1,0 +1,35 @@
+# Gemma-4-31B on 1xH200 (user decision 2026-11-20): on 1xH100 the bf16 weights (58.99 GiB) leave
+# ~11 GiB of KV, so every config above batch 8 was KV-starved or failed to start (see gemma-4-31b-it.yaml,
+# which keeps the H100 batch-8 point). H200 (141 GB) leaves ~80 GB of KV, so the full grid runs at 32768.
+# Same flags, revision and facility (eu-north) as the H100 sweep; only gpu/expected_gpu/max_model_len differ.
+# Flags: vLLM recipe https://github.com/vllm-project/recipes/blob/main/models/Google/gemma-4-31B-it.yaml
+# Excluded: --speculative-config (MTP assistant), --language-model-only, --kv-cache-dtype fp8.
+# Serving outside this runner: vllm_args are NOT a complete serve command. The runner also passes
+# --max-num-seqs <B> per config (8..256; realistic runs use 64). Without it vLLM 0.33 defaults to a much
+# larger value and CUDA-graph profiling can OOM next to the weights on 1 GPU. Add --max-num-seqs explicitly.
+name: gemma-4-31b-it-h200
+model:
+  model_id: google/gemma-4-31B-it
+  revision: 842da3794eaa0b77d5f08bae87a17459d91ff475
+  architecture: dense
+  total_params_b: 31
+  active_params_b: 31
+  weight_precision: bf16
+  max_model_len: 32768
+gpu: "H200"
+gpu_count: 1
+expected_gpu: "NVIDIA H200"
+vllm_args:
+  - "--max-model-len"
+  - "32768"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "gemma4"
+  - "--reasoning-parser"
+  - "gemma4"
+  - "--chat-template"
+  - "/vllm-workspace/examples/tool_chat_template_gemma4.jinja"
+blocks: ["batch", "input", "prefill", "output", "realistic"]
+repeats_of: "batch-b64-i1024-o512-r0"
+repeats: 3
+realistic_prompts: benchmarks/vllm/prompts/lm-arena-chat-1000.jsonl

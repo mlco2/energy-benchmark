@@ -1,0 +1,33 @@
+# Precision dimension (2026-11-26): int4-w4a16-g128 variant of qwen3.8-27b.yaml, compared against its bf16 eu-north run.
+# Checkpoint: RedHatAI compressed-tensors INT4 weights, group 128, BF16 activations (W4A16, Marlin on Hopper). ~19.5 GB of safetensors.
+# Identical to qwen3.8-27b.yaml (flags, GPU, region, max_model_len, vLLM image) except model_id, revision,
+# weight_precision and the grid: batch {8,64,256} (decode curve) + the 4 prefill points (prompt-token cost),
+# reduced to fit the remaining Modal credit. vLLM picks the kernels from the checkpoint's quantization_config;
+# no --quantization flag is passed. The runner adds --max-num-seqs <B> per config.
+name: qwen3.8-27b-int4
+model:
+  model_id: RedHatAI/Qwen3.8-27B-INT4
+  revision: 71dface38d4cbfa34121f1d446d4a0fa1025f13c
+  architecture: dense
+  total_params_b: 27.8
+  active_params_b: 27.8
+  weight_precision: int4-w4a16-g128
+  max_model_len: 65536
+gpu: H100!
+gpu_count: 1
+expected_gpu: NVIDIA H100 80GB HBM3
+vllm_args:
+- --max-model-len
+- '65536'
+- --enable-auto-tool-choice
+- --tool-call-parser
+- qwen3_coder
+- --reasoning-parser
+- qwen3
+blocks:
+- batch
+- prefill
+batch_subset:
+- 8
+- 64
+- 256

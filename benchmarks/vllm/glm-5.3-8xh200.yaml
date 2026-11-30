@@ -1,0 +1,43 @@
+# GLM-5.3 on 8xH200, TP8 (user decision 2026-11-20).
+# Large-model wave: batch block only (B 8..256 at 1024/512), no repeats, no realistic run (credit budget).
+# Released precision: native FP8 checkpoint (zai-org/GLM-5.3, 756 GB on disk); 743B total, 39B active.
+# Flags: vLLM recipe https://github.com/vllm-project/recipes/blob/main/models/zai-org/GLM-5.3.yaml
+#   tool_calling and reasoning features (glm47 parsers); Hopper override --kv-cache-dtype fp8.
+#   fp8 KV is KEPT here (unlike the wave-1 sweeps): the recipe notes 8xH200 leaves ~23 GiB/GPU of KV after
+#   the 704 GB of weights (~450K tokens with fp8 KV); bf16 KV would halve that below the B256 load
+#   (256 x 1536 = 393K tokens). Flagged in the analysis as a precision deviation.
+#   --max-model-len 32768 (the recipe's H200 cap is 262144) to match the other sweeps.
+#   VLLM_ENGINE_READY_TIMEOUT_S=3600 is the runner's choice (not in this recipe) for loading 756 GB.
+# Excluded: --speculative-config (MTP / DFlash2 / DSpark).
+# Serving outside this runner: the runner also passes --max-num-seqs <B> per config.
+name: glm-5.3-8xh200
+model:
+  model_id: zai-org/GLM-5.3
+  revision: ba32f8c19c8738e2c57c71798c601d477a7bf844
+  architecture: moe
+  total_params_b: 743
+  active_params_b: 39
+  weight_precision: fp8
+  max_model_len: 32768
+gpu: "H200"
+gpu_count: 8
+expected_gpu: "NVIDIA H200"
+vllm_args:
+  - "--tensor-parallel-size"
+  - "8"
+  - "--max-model-len"
+  - "32768"
+  - "--kv-cache-dtype"
+  - "fp8"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "glm47"
+  - "--reasoning-parser"
+  - "glm47"
+vllm_env:
+  VLLM_ENGINE_READY_TIMEOUT_S: "3600"
+# No region pin (user decision 2026-11-20): eu-north bills ~1.75x list price and 8xH200 there would
+# not fit the credit for both models. J/token is region-independent; records keep the probed location
+# and carry no facility block (no eu-north PUE / grid factor).
+region: null
+blocks: ["batch"]
