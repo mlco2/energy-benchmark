@@ -117,3 +117,47 @@ def parse_results(filename):
     """
     results = _parse_results(filename)
     print(json.dumps(results, indent=4))
+
+
+@cli.command("vllm-gates")
+@click.argument("records_jsonl", type=click.Path(exists=True, dir_okay=False))
+def vllm_gates(records_jsonl):
+    """Check pilot gates over a vLLM runner records.jsonl (exit 1 on any failure)."""
+    from energy_benchmark.vllm_runner.gates import check_gates
+
+    records = []
+    with open(records_jsonl) as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                records.append(json.loads(line))
+    results = check_gates(records)
+    for name, passed, detail in results:
+        click.echo(f"{name:<22} {'PASS' if passed else 'FAIL'}  {detail}")
+    raise SystemExit(0 if all(p for _, p, _ in results) else 1)
+
+
+@cli.command("vllm-summary")
+@click.argument("results_dir", type=click.Path(exists=True, file_okay=False))
+@click.option("--out", default="results/summary", type=click.Path(file_okay=False))
+def vllm_summary(results_dir, out):
+    """Summarize vLLM runner records: summary.csv, fit.json, models.json."""
+    from pathlib import Path
+
+    from energy_benchmark.vllm_runner.analysis import load_records, write_outputs
+
+    res = write_outputs(load_records(Path(results_dir)), Path(out))
+    click.echo(f"{len(res['rows'])} rows written to {out}")
+
+
+@cli.command("vllm-recompute")
+@click.argument("records", type=click.Path(exists=True, dir_okay=False))
+@click.argument("raw_dir", type=click.Path(exists=True, file_okay=False))
+@click.argument("out", type=click.Path(dir_okay=False))
+def vllm_recompute(records, raw_dir, out):
+    """Recompute window-dependent fields of ok records from raw samples (R11 rule)."""
+    from pathlib import Path
+
+    from energy_benchmark.vllm_runner.recompute import recompute_records
+
+    click.echo(str(recompute_records(Path(records), Path(raw_dir), Path(out))))

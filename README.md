@@ -58,3 +58,23 @@ Some settings can be set using a .env file or env vars.
   ex: '{"n_gpu_layers":30,"n_threads":"1","n_batch":1}'
 
 # links
+
+# vLLM energy runner
+
+Install (reproducible under the dependency cooldown, valid on macOS and Linux x86_64):
+
+```bash
+uv venv && uv pip install -r requirements/vllm-runner.lock.txt && uv pip install -e . --no-deps
+```
+
+Run a sweep on Modal (the app has several entrypoints, so name `::main`):
+
+```bash
+modal run modal_app.py::main --sweep benchmarks/vllm/pilot-lfm2.5-24b-a2b.yaml --download-only  # weights, CPU
+modal run modal_app.py::main --sweep benchmarks/vllm/pilot-lfm2.5-24b-a2b.yaml
+modal volume get energy-results pilot-lfm2.5-24b-a2b ./results/
+./cli.py results vllm-gates results/pilot-lfm2.5-24b-a2b/records.jsonl
+```
+
+`requirements/vllm-runner.lock.txt` is resolved against the fixed-date cutoff in `[tool.uv] exclude-newer`
+(`pyproject.toml`). Bump that date deliberately, then regenerate the lock with the command in its header.

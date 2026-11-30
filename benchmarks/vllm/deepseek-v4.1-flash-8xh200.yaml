@@ -1,0 +1,43 @@
+# DeepSeek-V4.1-Flash (1017 weights) on 8xH200, TP8, nothing offloaded (user decision 2026-11-20).
+# Large-model wave: batch block only (B 8..256 at 1024/512), no repeats, no realistic run (credit budget).
+# Released precision: MXFP4 routed experts + MXFP8 block-quantized dense weights, 510 GB on disk.
+# Params: 552B backbone (DeepSeek's figure, excludes the 197B-entry Engram tables and the DSpark drafter);
+# 8B active per prompt token, 16B per output token. active_params_b uses the decode figure (16B).
+# Flags: vLLM recipe https://github.com/vllm-project/recipes/blob/main/models/deepseek-ai/DeepSeek-V4.1-Flash.yaml
+#   base_args (--tokenizer-mode deepseek_v41), tool_calling and reasoning features (deepseek_v41 parsers),
+#   base_env VLLM_ENGINE_READY_TIMEOUT_S=3600.
+# Deviations from the recipe's H200 setup (TP4 + --engram-config '{"cpu_offload":true}'): TP8 with the
+#   Engram tables left row-sharded in HBM, so all lookups run on the GPUs NVML measures (~23 GiB/GPU).
+# Excluded: --speculative-config (DSpark), --language-model-only (vision encoder stays loaded, as for Gemma).
+# Serving outside this runner: the runner also passes --max-num-seqs <B> per config.
+name: deepseek-v4.1-flash-8xh200
+model:
+  model_id: deepseek-ai/DeepSeek-V4.1-Flash-1017
+  revision: 08c8657f02291e11b6f6b63e0e16014f8e748518
+  architecture: moe
+  total_params_b: 552
+  active_params_b: 16
+  weight_precision: mxfp4+mxfp8
+  max_model_len: 32768
+gpu: "H200"
+gpu_count: 8
+expected_gpu: "NVIDIA H200"
+vllm_args:
+  - "--tensor-parallel-size"
+  - "8"
+  - "--max-model-len"
+  - "32768"
+  - "--tokenizer-mode"
+  - "deepseek_v41"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "deepseek_v41"
+  - "--reasoning-parser"
+  - "deepseek_v41"
+vllm_env:
+  VLLM_ENGINE_READY_TIMEOUT_S: "3600"
+# No region pin (user decision 2026-11-20): eu-north bills ~1.75x list price and 8xH200 there would
+# not fit the credit for both models. J/token is region-independent; records keep the probed location
+# and carry no facility block (no eu-north PUE / grid factor).
+region: null
+blocks: ["batch"]

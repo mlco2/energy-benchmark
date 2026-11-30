@@ -4,6 +4,7 @@ version = "0.1.0"
 description = ""
 authors = ["Your Name <you@example.com>"]
 readme = "README.md"
+packages = [{ include = "energy_benchmark" }]
 
 [tool.poetry.dependencies]
 python = ">=3.10"
@@ -22,6 +23,14 @@ transformers = { version = "^4.47.1", optional = true}
 llama-cpp-python = { version = "^0.3.6", optional = true}
 matplotlib = "^3.10.0"
 pyamdgpuinfo = "*"
+pydantic = { version = "^2", optional = true}
+pyyaml = { version = "^6", optional = true}
+requests = { version = "^2", optional = true}
+nvidia-ml-py = { version = "^13", optional = true}
+ecologits = { version = "0.11.3", optional = true}
+scipy = { version = "^1", optional = true}
+modal = { version = "^1.6", optional = true}
+pytest = { version = "^8", optional = true}
 
 [tool.poetry.extras]
 download = ["huggingface-hub"]
@@ -29,6 +38,12 @@ measure = ["codecarbon", "pynvml"]
 llm = ["torch", "transformers"]
 llamacpp = ["llama-cpp-python"]
 amd = ["pyamdgpuinfo"]
+runner = ["pydantic", "pyyaml", "requests", "nvidia-ml-py", "codecarbon"]
+analysis = ["ecologits", "scipy"]
+dev = ["pytest"]
 [build-system]
 requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
+
+[tool.uv]
+exclude-newer = "2026-11-12T00:00:00Z"

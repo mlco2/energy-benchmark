@@ -1,0 +1,33 @@
+# Precision dimension (2026-11-26): int4-w4a16-g32 variant of lfm2.5-24b-a2b.yaml, compared against its bf16 eu-north run.
+# Checkpoint: AWQ INT4 weights (compressed-tensors), group 32, BF16 activations (W4A16). Community checkpoint, low downloads. ~15.2 GB of safetensors.
+# Identical to lfm2.5-24b-a2b.yaml (flags, GPU, region, max_model_len, vLLM image) except model_id, revision,
+# weight_precision and the grid: batch {8,64,256} (decode curve) + the 4 prefill points (prompt-token cost),
+# reduced to fit the remaining Modal credit. vLLM picks the kernels from the checkpoint's quantization_config;
+# no --quantization flag is passed. The runner adds --max-num-seqs <B> per config.
+name: lfm2.5-24b-a2b-int4
+model:
+  model_id: cyankiwi/LFM2.5-24B-A2B-AWQ-INT4
+  revision: 5c2c78bcbc68cbcc829d0cf97b6fecde7b1d5dbf
+  architecture: moe
+  total_params_b: 24
+  active_params_b: 2.45
+  weight_precision: int4-w4a16-g32
+  max_model_len: 131072
+gpu: H100!
+gpu_count: 1
+expected_gpu: NVIDIA H100 80GB HBM3
+vllm_args:
+- --max-model-len
+- '131072'
+- --enable-auto-tool-choice
+- --tool-call-parser
+- lfm2
+- --reasoning-parser
+- qwen3
+blocks:
+- batch
+- prefill
+batch_subset:
+- 8
+- 64
+- 256

@@ -1,0 +1,35 @@
+# Wave-1 full sweep: batch, input, prefill, output, realistic blocks + 2 repeats of batch-b64.
+# Flags: vLLM recipe https://github.com/vllm-project/recipes/blob/main/models/Qwen/Qwen3.8-27B.yaml
+# (linked from the model card https://huggingface.co/Qwen/Qwen3.8-27B): tool_calling = qwen3_coder,
+# reasoning = qwen3. Excluded: --speculative-config (MTP), --language-model-only (optimisation).
+# max_model_len: card/config.json say 262144, but on 1xH100 the bf16 weights (~56 GB) leave ~10 GB of
+# KV; one 262144-token sequence needs ~17 GB (16 full-attention layers x 4 KV heads x 256 dim), and
+# 131072 is marginal once linear-attention state is added. 65536 (largest power of two we expect to
+# fit, >= the 16896 the grid needs) is used instead. Revisit if vLLM refuses to start.
+# Serving outside this runner: vllm_args are NOT a complete serve command. The runner also passes
+# --max-num-seqs <B> per config (8..256; realistic runs use 64). Without it vLLM 0.33 defaults to a much
+# larger value and CUDA-graph profiling can OOM next to the weights on 1 GPU. Add --max-num-seqs explicitly.
+name: qwen3.8-27b
+model:
+  model_id: Qwen/Qwen3.8-27B
+  revision: 37561816e66b5b9153b1b64c10968c18c1e6f4a0
+  architecture: dense
+  total_params_b: 27.8
+  active_params_b: 27.8
+  weight_precision: bf16
+  max_model_len: 65536
+gpu: "H100!"
+gpu_count: 1
+expected_gpu: "NVIDIA H100 80GB HBM3"
+vllm_args:
+  - "--max-model-len"
+  - "65536"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "qwen3_coder"
+  - "--reasoning-parser"
+  - "qwen3"
+blocks: ["batch", "input", "prefill", "output", "realistic"]
+repeats_of: "batch-b64-i1024-o512-r0"
+repeats: 3
+realistic_prompts: benchmarks/vllm/prompts/lm-arena-chat-1000.jsonl

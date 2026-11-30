@@ -422,3 +422,35 @@ def run(config_file: str, runner: str):
             _llamacpp(repo_id=model, filename=run["filename"],  num_inferences=count)
         else:
             raise Exception("Only torch runner is supported")
+
+
+@cli.command()
+@click.argument("sweep_yaml", type=click.Path(exists=True, dir_okay=False))
+@click.option("--out", "out_dir", default="results", show_default=True, help="Output directory")
+@click.option("--dry-run", is_flag=True, help="List configs and skip reasons; no GPU needed")
+@click.option("--redo", default="", help="Comma-separated config keys to re-run (new record appended)")
+def vllm(sweep_yaml: str, out_dir: str, dry_run: bool, redo: str):
+    """
+    Run a vLLM energy sweep from a YAML (ML.ENERGY-compatible records).
+    ex: bench.py vllm benchmarks/vllm/pilot-lfm2.5-24b-a2b.yaml --dry-run
+    """
+    # Heavy imports stay inside the function so --dry-run works without NVML/vLLM.
+    from energy_benchmark.vllm_runner.config import expand_grid, load_sweep
+
+    sweep = load_sweep(sweep_yaml)
+    if dry_run:
+        for cfg, reason in expand_grid(sweep):
+            click.echo(f"{cfg.key} {reason if reason else 'pending'}")
+        return
+
+    from energy_benchmark.vllm_runner.wiring import run_real_sweep
+
+    facility = pathlib.Path(__file__).resolve().parent.parent / "facilities" / "modal-eu-north.yaml"
+    from energy_benchmark.vllm_runner.redo import parse_redo
+
+    try:
+        redo_keys = parse_redo(redo, {c.key for c, _ in expand_grid(sweep)})
+    except ValueError as exc:
+        raise click.UsageError(str(exc))
+    records = run_real_sweep(sweep, pathlib.Path(out_dir), facility, redo=redo_keys or None)
+    click.echo(f"records: {records}")

@@ -1,0 +1,36 @@
+version: 1
+status: pending_operator_confirmation
+
+site:
+  value: >-
+    Bulk Data Centers N01 campus, Vennesla (Kristiansand), Norway;
+    GPU operator Northern Data / Taiga Cloud
+  source: >-
+    Egress probe 2026-11-19 (AS59437, rDNS
+    …bulk-n01-campus-kristiansand.northerndata.tech); Bulk press release on
+    Taiga H100 at N01 DCM101
+building:
+  value: DCM101
+  source: Bulk press release on Taiga H100 at N01 DCM101
+
+pue:
+  central: 1.15
+  upper: 1.2
+  source: >-
+    DCD (campus, after a 3 MW expansion); Bulk DCM102 datasheet 2023
+    ("design PUE of less than 1.2")
+
+grid_zone: NO2
+grid_zone_source: location
+
+carbon_intensity_gco2_kwh:
+  default: 28.1
+  sensitivity: [30.1, 26]
+  source: >-
+    ecologits `electricity_mixes.json`; Electricity Maps Grid Review 2025 Norway
+
+wue_onsite: null
+wue_onsite_source: unpublished
+
+offsite_water_l_kwh: 6.66
+offsite_water_source: ecologits electricity_mixes.json (NOR)

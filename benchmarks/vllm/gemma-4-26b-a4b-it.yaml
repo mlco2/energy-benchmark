@@ -1,0 +1,38 @@
+# Wave-1 full sweep: batch, input, prefill, output, realistic blocks + 2 repeats of batch-b64.
+# Flags: vLLM recipe https://github.com/vllm-project/recipes/blob/main/models/Google/gemma-4-26B-A4B-it.yaml
+# (tool_calling = gemma4 parser + examples/tool_chat_template_gemma4.jinja, reasoning = gemma4); the
+# model card https://huggingface.co/google/gemma-4-26B-A4B-it has no vllm serve command. The recipe's template path is
+# relative to the vLLM repo; the vllm/vllm-openai image keeps it at /vllm-workspace/examples/.
+# Excluded: --speculative-config (MTP assistant), --language-model-only, --kv-cache-dtype fp8.
+# max_model_len 262144 = config.json max_position_embeddings / card (256K). Only 5 of 30 layers keep full KV
+# (sliding window 1024 elsewhere): est. <= ~11 GB for one full-length sequence vs ~15 GB free after ~52 GB
+# of weights. The recipe's own example uses 32768; its header says 131072.
+# Serving outside this runner: vllm_args are NOT a complete serve command. The runner also passes
+# --max-num-seqs <B> per config (8..256; realistic runs use 64). Without it vLLM 0.33 defaults to a much
+# larger value and CUDA-graph profiling can OOM next to the weights on 1 GPU. Add --max-num-seqs explicitly.
+name: gemma-4-26b-a4b-it
+model:
+  model_id: google/gemma-4-26B-A4B-it
+  revision: 4d7ae4984b7db7de8f8457170b3f1a419ee76d52
+  architecture: moe
+  total_params_b: 26
+  active_params_b: 4
+  weight_precision: bf16
+  max_model_len: 262144
+gpu: "H100!"
+gpu_count: 1
+expected_gpu: "NVIDIA H100 80GB HBM3"
+vllm_args:
+  - "--max-model-len"
+  - "262144"
+  - "--enable-auto-tool-choice"
+  - "--tool-call-parser"
+  - "gemma4"
+  - "--reasoning-parser"
+  - "gemma4"
+  - "--chat-template"
+  - "/vllm-workspace/examples/tool_chat_template_gemma4.jinja"
+blocks: ["batch", "input", "prefill", "output", "realistic"]
+repeats_of: "batch-b64-i1024-o512-r0"
+repeats: 3
+realistic_prompts: benchmarks/vllm/prompts/lm-arena-chat-1000.jsonl

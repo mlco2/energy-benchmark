@@ -1,0 +1,33 @@
+# Precision dimension (2026-11-26): fp8-w8a8-block128 variant of qwen3.8-27b.yaml, compared against its bf16 eu-north run.
+# Checkpoint: official Qwen FP8: e4m3 weights, 128x128 blocks, dynamic FP8 activations (W8A8). ~30.9 GB of safetensors.
+# Identical to qwen3.8-27b.yaml (flags, GPU, region, max_model_len, vLLM image) except model_id, revision,
+# weight_precision and the grid: batch {8,64,256} (decode curve) + the 4 prefill points (prompt-token cost),
+# reduced to fit the remaining Modal credit. vLLM picks the kernels from the checkpoint's quantization_config;
+# no --quantization flag is passed. The runner adds --max-num-seqs <B> per config.
+name: qwen3.8-27b-fp8
+model:
+  model_id: Qwen/Qwen3.8-27B-FP8
+  revision: c3a462cc3d38cf351f3b26cbd763469eeb74ef81
+  architecture: dense
+  total_params_b: 27.8
+  active_params_b: 27.8
+  weight_precision: fp8-w8a8-block128
+  max_model_len: 65536
+gpu: H100!
+gpu_count: 1
+expected_gpu: NVIDIA H100 80GB HBM3
+vllm_args:
+- --max-model-len
+- '65536'
+- --enable-auto-tool-choice
+- --tool-call-parser
+- qwen3_coder
+- --reasoning-parser
+- qwen3
+blocks:
+- batch
+- prefill
+batch_subset:
+- 8
+- 64
+- 256

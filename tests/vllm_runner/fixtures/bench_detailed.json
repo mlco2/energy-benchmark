@@ -1,0 +1,21 @@
+{
+  "_note": "HAND-WRITTEN (not captured from a run). Structure derived from vllm v0.33.0 vllm/benchmarks/serve.py lines 1318-1340 (benchmark_result dict) and 2275-2290 / 2399-2460 (merge + save), RequestFuncOutput in vllm/benchmarks/lib/endpoint_request_func.py lines 89-107. Times are seconds. 'errors' entry is '' on success. Request 3 is a failed request.",
+  "date": "20261119-120000",
+  "backend": "openai",
+  "model_id": "m",
+  "num_prompts": 3,
+  "max_concurrency": 96,
+  "duration": 4.0,
+  "completed": 2,
+  "failed": 1,
+  "total_input_tokens": 2048,
+  "total_output_tokens": 12,
+  "input_lens": [1024, 1024, 1024],
+  "output_lens": [8, 4, 0],
+  "ttfts": [0.25, 0.5, 0.0],
+  "itls": [[0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1], [0.2, 0.2, 0.2], []],
+  "latencies": [0.95, 1.1, 0.0],
+  "start_times": [100.0, 100.01, 100.02],
+  "generated_texts": ["hello world a b c d e f", "foo bar", ""],
+  "errors": ["", "", "Connection reset"]
+}
